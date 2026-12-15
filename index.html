@@ -11,7 +11,8 @@
   html, body { margin: 0; height: 100%; background: #000; color: #eee; font: 16px system-ui, sans-serif; }
   body { display: grid; place-items: center; height: 100dvh; overflow: hidden; }
   /* Keep the proportion of the virtual screen: 180x240 */
-  #canvas { outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  /* Pyxel hides the cursor of the system, but the one that it draws would stay on touch screens */
+  #canvas { cursor: default !important; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
   #canvas.ready {
     width: min(100vw, 75dvh) !important; height: min(100dvh, 133.333vw) !important;
     -webkit-tap-highlight-color: transparent;
@@ -28,6 +29,15 @@
 
   // The style sheet controls the size of the canvas. SDL would reset it when the window changes.
   addEventListener("resize", (event) => event.stopImmediatePropagation());
+
+  // Pyxel ignores the position of the mouse if SDL thinks that the window has no focus. SDL only
+  // learns about it from focus events and blocks the default action of clicks, which gives the focus.
+  for (const type of ["pointerdown", "touchstart"]) {
+    addEventListener(type, () => {
+      window.focus();
+      window.dispatchEvent(new FocusEvent("focus"));
+    }, { capture: true });
+  }
 
   // Pyxel reads the buttons of the virtual gamepad from this variable
   var _virtualGamepadStates = Array(10).fill(false);
