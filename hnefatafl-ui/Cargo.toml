@@ -4,6 +4,7 @@ authors = ["Fábio Macêdo Mendes"]
 description = "Hnefatafl game with a bot, for desktop and web."
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 
 [lib]
 crate-type = ["rlib"]
