@@ -50,7 +50,7 @@ strength in all devices. Score of each level against the previous one, playing b
 
 Reproduce it with:
 
-    cargo run --release -p board-game --bin tafl_arena -- random easy medium hard expert
+    cargo run --release -p board-game-tafl --bin tafl_arena -- random easy medium hard expert
 
 The bot defends better than it attacks: between two experts, the attackers scored 13% in 30 games.
 

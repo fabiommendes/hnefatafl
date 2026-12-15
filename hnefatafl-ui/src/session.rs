@@ -132,6 +132,7 @@ impl Session {
         Some(match self.board.get_king() {
             None => "King captured",
             Some(pos) if self.board.is_king_victory(pos) => "King escaped",
+            _ if self.board.is_exit_fort_victory() => "Exit fort",
             _ if self.board.repetitions() >= 3 => "Third repetition",
             _ if outcome == Outcome::WonBy(Player::A) && self.board.is_encircled() => {
                 "Defenders encircled"
