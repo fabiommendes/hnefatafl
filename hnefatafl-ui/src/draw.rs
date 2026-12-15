@@ -2,7 +2,8 @@
 use board_game::games::hnefatafl::*;
 use pyxel::{
     Color, Pyxel, COLOR_BLACK, COLOR_BROWN, COLOR_DARK_BLUE, COLOR_GRAY, COLOR_GREEN, COLOR_LIME,
-    COLOR_NAVY, COLOR_ORANGE, COLOR_PEACH, COLOR_WHITE, COLOR_YELLOW, FONT_HEIGHT, FONT_WIDTH,
+    COLOR_NAVY, COLOR_ORANGE, COLOR_PEACH, COLOR_RED, COLOR_WHITE, COLOR_YELLOW, FONT_HEIGHT,
+    FONT_WIDTH,
 };
 
 use crate::Session;
@@ -32,6 +33,10 @@ impl Rect {
             width,
             height,
         }
+    }
+
+    pub const fn center(&self) -> (i32, i32) {
+        (self.x + self.width / 2, self.y + self.height / 2)
     }
 
     pub fn contains(&self, (x, y): (i32, i32)) -> bool {
@@ -101,6 +106,21 @@ pub fn draw_piece(pyxel: &Pyxel, x: f64, y: f64, piece: Piece) {
             pyxel.rect(x - 1.0, y - 4.0, 3.0, 9.0, COLOR_DARK_BLUE);
             pyxel.rect(x - 4.0, y - 1.0, 9.0, 3.0, COLOR_DARK_BLUE);
         }
+    }
+}
+
+/// Mark the cell that receives the commands of the keyboard.
+pub fn draw_focus(pyxel: &Pyxel, pos: Coord<11>) {
+    let (x, y) = cell_origin(pos);
+    draw_focus_rect(pyxel, Rect::new(x, y, STEP + 1, STEP + 1));
+}
+
+/// Border of the element that receives the commands of the keyboard.
+pub fn draw_focus_rect(pyxel: &Pyxel, rect: Rect) {
+    for i in 0..2 {
+        let (x, y) = ((rect.x + i) as f64, (rect.y + i) as f64);
+        let (width, height) = ((rect.width - 2 * i) as f64, (rect.height - 2 * i) as f64);
+        pyxel.rectb(x, y, width, height, COLOR_RED);
     }
 }
 

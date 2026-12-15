@@ -3,6 +3,25 @@
 Hnefatafl with the Copenhagen rules, against a bot or another player in the same device. It is written in Rust with the
 Pyxel engine.
 
+## Setup
+
+board-game-rs and pyxel are submodules, and pyxel needs a small patch:
+
+    git clone --recurse-submodules https://github.com/fabiommendes/hnefatafl.git
+    cd hnefatafl
+    git -C pyxel apply ../patches/pyxel.patch
+
+## Controls
+
+Use the mouse, a touch screen, or the keyboard:
+
+| Key            | Action                                   |
+|----------------|------------------------------------------|
+| Arrows         | Move the focus                           |
+| Enter or Space | Choose an option, or select and move a piece |
+| U or Backspace | Undo                                     |
+| M              | Return to the menu                       |
+
 ## Desktop
 
     cargo run --release -p hnefatafl-ui

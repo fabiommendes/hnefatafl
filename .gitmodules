@@ -1,0 +1,8 @@
+[submodule "board-game-rs"]
+	path = board-game-rs
+	url = https://github.com/fabiommendes/board-game-rs.git
+	branch = revitalize
+[submodule "pyxel"]
+	path = pyxel
+	url = https://github.com/kitao/pyxel.git
+	ignore = dirty

@@ -2,8 +2,8 @@ use board_game::ai::tafl::Level;
 use board_game::board::{Board, Outcome, Player};
 use board_game::games::hnefatafl::{BoardWithPieces, Piece};
 use hnefatafl_ui::{
-    cell_at, draw_button, draw_centered, draw_piece, draw_session, Opponent, Rect, Session, Setup,
-    HEIGHT, WIDTH,
+    cell_at, draw_button, draw_centered, draw_focus, draw_focus_rect, draw_piece, draw_session,
+    Opponent, Rect, Session, Setup, HEIGHT, WIDTH,
 };
 use pyxel::{Pyxel, PyxelCallback, COLOR_BLACK, COLOR_GRAY, COLOR_WHITE, COLOR_YELLOW};
 
@@ -41,6 +41,19 @@ const START: Rect = Rect::new(8, 196, 164, 28);
 const UNDO: Rect = Rect::new(8, 208, 80, 24);
 const MENU: Rect = Rect::new(92, 208, 80, 24);
 
+/// Rows of the menu, used to walk between the options with the arrow keys.
+const MENU_ROWS: [&[Rect]; 5] = [
+    &[SIDES[0].2, SIDES[1].2],
+    &[OPPONENTS[0].2, OPPONENTS[1].2],
+    &[OPPONENTS[2].2, OPPONENTS[3].2],
+    &[OPPONENTS[4].2],
+    &[START],
+];
+
+/// Frames until an arrow key starts to repeat and between repetitions.
+const KEY_HOLD: u32 = 10;
+const KEY_REPEAT: u32 = 3;
+
 /// Number of frames before the search starts. It blocks the screen, so the last move must be there.
 const BOT_DELAY: u32 = 3;
 
@@ -49,6 +62,12 @@ struct Game {
     /// Current game or None in the menu.
     session: Option<Session>,
     bot_delay: u32,
+    /// The last command came from the keyboard, so show which element has the focus.
+    uses_keyboard: bool,
+    /// Row and column of the focus in [MENU_ROWS].
+    menu_focus: (usize, usize),
+    /// Column and row of the focus in the board.
+    board_focus: (i32, i32),
 }
 
 impl Game {
@@ -60,7 +79,66 @@ impl Game {
             },
             session: None,
             bot_delay: BOT_DELAY,
+            uses_keyboard: false,
+            menu_focus: (MENU_ROWS.len() - 1, 0),
+            board_focus: (5, 5),
         }
+    }
+
+    /// Handle arrows, Enter or Space to choose, U to undo, and M to return to the menu.
+    fn update_keyboard(&mut self, pyxel: &mut Pyxel) {
+        let mut step = (0, 0);
+        for (key, dx, dy) in [
+            (pyxel::KEY_LEFT, -1, 0),
+            (pyxel::KEY_RIGHT, 1, 0),
+            (pyxel::KEY_UP, 0, 1),
+            (pyxel::KEY_DOWN, 0, -1),
+        ] {
+            if pyxel.btnp(key, Some(KEY_HOLD), Some(KEY_REPEAT)) {
+                step = (step.0 + dx, step.1 + dy);
+            }
+        }
+        let mut is_pressed = |keys: &[u32]| keys.iter().any(|&key| pyxel.btnp(key, None, None));
+        let choose = is_pressed(&[pyxel::KEY_RETURN, pyxel::KEY_KP_ENTER, pyxel::KEY_SPACE]);
+        let undo = is_pressed(&[pyxel::KEY_U, pyxel::KEY_BACKSPACE]);
+        let menu = is_pressed(&[pyxel::KEY_M]);
+        if step == (0, 0) && !(choose || undo || menu) {
+            return;
+        }
+        self.uses_keyboard = true;
+
+        if self.session.is_none() {
+            self.move_menu_focus(step);
+            if choose {
+                self.touch(self.menu_focus_rect().center());
+            }
+        } else if menu {
+            self.touch(MENU.center());
+        } else if undo {
+            self.touch(UNDO.center());
+        } else {
+            let (x, y) = self.board_focus;
+            self.board_focus = ((x + step.0).clamp(0, 10), (y + step.1).clamp(0, 10));
+            if choose {
+                if let Some(session) = &mut self.session {
+                    session.touch(self.board_focus.into());
+                }
+            }
+        }
+    }
+
+    fn menu_focus_rect(&self) -> Rect {
+        let (row, col) = self.menu_focus;
+        MENU_ROWS[row][col]
+    }
+
+    fn move_menu_focus(&mut self, (dx, dy): (i32, i32)) {
+        // The choice of sides is hidden when there is no bot
+        let first_row = (self.setup.opponent == Opponent::Human) as i32;
+        let (row, col) = self.menu_focus;
+        let row = (row as i32 - dy).clamp(first_row, MENU_ROWS.len() as i32 - 1) as usize;
+        let col = (col as i32 + dx).clamp(0, MENU_ROWS[row].len() as i32 - 1) as usize;
+        self.menu_focus = (row, col);
     }
 
     fn touch(&mut self, point: (i32, i32)) {
@@ -109,6 +187,9 @@ impl Game {
             draw_button(pyxel, rect, label, opponent == self.setup.opponent);
         }
         draw_button(pyxel, START, "START", true);
+        if self.uses_keyboard {
+            draw_focus_rect(pyxel, self.menu_focus_rect());
+        }
     }
 }
 
@@ -144,9 +225,11 @@ fn draw_status(pyxel: &Pyxel, session: &Session) {
 impl PyxelCallback for &mut Game {
     fn update(&mut self, pyxel: &mut Pyxel) {
         if pyxel.btnp(pyxel::MOUSE_BUTTON_LEFT, None, None) {
+            self.uses_keyboard = false;
             self.touch((pyxel.mouse_x, pyxel.mouse_y));
             return;
         }
+        self.update_keyboard(pyxel);
         let Some(session) = &mut self.session else {
             return;
         };
@@ -168,10 +251,17 @@ impl PyxelCallback for &mut Game {
         };
         draw_status(pyxel, session);
         draw_session(pyxel, session);
-        if session.can_undo() {
-            draw_button(pyxel, UNDO, "Undo", false);
+        let (undo, menu) = match self.uses_keyboard {
+            true => ("Undo (U)", "Menu (M)"),
+            false => ("Undo", "Menu"),
+        };
+        if self.uses_keyboard {
+            draw_focus(pyxel, self.board_focus.into());
         }
-        draw_button(pyxel, MENU, "Menu", session.board().is_done());
+        if session.can_undo() {
+            draw_button(pyxel, UNDO, undo, false);
+        }
+        draw_button(pyxel, MENU, menu, session.board().is_done());
     }
 }
 
