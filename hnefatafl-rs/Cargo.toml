@@ -1,0 +1,43 @@
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[package]
+authors = ["Fábio Macêdo Mendes"]
+doc = true
+doctest = true
+name = "hnefatafl"
+version = "0.1.0"
+edition = "2021"
+default-run = "hnefatafl"
+keywords = ["game", "bot", "python", "hnefatafl", "board-game"]
+categories = ["game", "graphics", "multimedia"]
+
+[profile.dev]
+opt-level = 1
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=/usr/bin/mold"]
+
+[lib]
+crate-name = "hnefatafl"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "hnefatafl"
+path = "bin/hnefatafl.rs"
+
+[[bin]]
+name = "ai_vs_ai"
+path = "bin/ai_vs_ai.rs"
+
+[[bin]]
+name = "ai_vs_player"
+path = "bin/ai_vs_player.rs"
+
+[[bench]]
+name = "bots"
+
+[dependencies]
+either = "1.11.0"
+getset = "0.1.2"
+rand = "<0.8.0"
+rstest = "0.19.0"

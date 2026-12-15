@@ -1,0 +1,20 @@
+[package]
+name = "hnefatafl-ui"
+authors = ["Fábio Macêdo Mendes"]
+description = "Hnefatafl game with a bot, for desktop and web."
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["rlib"]
+
+[[bin]]
+name = "game"
+path = "bin/game.rs"
+
+
+[dependencies]
+board-game = { path = "../board-game-rs", version = "0.8.2" }
+pyxel-engine = { path = "../pyxel/rust/pyxel-engine" }
+internal-iterator = "0.2.3"
+rand = { version = "0.8", features = ["small_rng"] }

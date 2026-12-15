@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Play Hnefatafl, the Viking board game, against a bot.">
+<title>Hnefatafl</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #eee; font: 16px system-ui, sans-serif; }
+  body { display: grid; place-items: center; height: 100dvh; overflow: hidden; }
+  /* Keep the proportion of the virtual screen: 180x240 */
+  #canvas { outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #canvas.ready {
+    width: min(100vw, 75dvh) !important; height: min(100dvh, 133.333vw) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #status { position: fixed; padding: 1em; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" aria-label="Hnefatafl board"></canvas>
+<p id="status" role="status">Loading...</p>
+<script>
+  const statusText = document.getElementById("status");
+  const fail = () => { statusText.textContent = "The game failed to start. Reload the page to try again."; };
+
+  // The style sheet controls the size of the canvas. SDL would reset it when the window changes.
+  addEventListener("resize", (event) => event.stopImmediatePropagation());
+
+  // Pyxel reads the buttons of the virtual gamepad from this variable
+  var _virtualGamepadStates = Array(10).fill(false);
+
+  var Module = {
+    canvas: document.getElementById("canvas"),
+    onRuntimeInitialized() {
+      statusText.textContent = "";
+      // SDL uses the initial size of the canvas as its resolution, so only scale it after the game
+      // starts. Otherwise, it would ignore the density of the screen.
+      setTimeout(() => Module.canvas.classList.add("ready"));
+    },
+    onAbort: fail,
+  };
+  addEventListener("error", (event) => { if (event.error) fail(); });
+</script>
+<script src="game.js" onerror="fail()"></script>
+</body>
+</html>

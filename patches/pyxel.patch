@@ -1,0 +1,31 @@
+diff --git a/rust/pyxel-platform/build.rs b/rust/pyxel-platform/build.rs
+index 35cdeef5..a078793f 100644
+--- a/rust/pyxel-platform/build.rs
++++ b/rust/pyxel-platform/build.rs
+@@ -164,12 +164,14 @@ impl SDL2BindingsBuilder {
+                 .output()
+                 .expect("Failed to execute emcc");
+             let cflags = str::from_utf8(&output.stdout).unwrap();
+-            let sdl2_include_flag = cflags
++            // Older emcc releases print "-I<path>", newer ones print "-isystem <path>"
++            let sdl2_include_dir = cflags
+                 .split_whitespace()
+-                .find(|cflag| cflag.starts_with("-I") && cflag.contains("SDL2"))
+-                .unwrap();
+-            include_flags.push(sdl2_include_flag.to_string());
+-            include_flags.push(sdl2_include_flag.to_string() + "/..");
++                .map(|cflag| cflag.trim_start_matches("-I"))
++                .find(|cflag| cflag.starts_with('/') && cflag.ends_with("SDL2"))
++                .expect("emcc did not report the SDL2 include directory");
++            include_flags.push(format!("-I{sdl2_include_dir}"));
++            include_flags.push(format!("-I{sdl2_include_dir}/.."));
+         } else {
+             include_flags.push("-I/usr/local/include".to_string());
+             include_flags.push("-I/usr/include".to_string());
+diff --git a/rust/pyxel-platform/wrapper.h b/rust/pyxel-platform/wrapper.h
+index 5d64d2e6..577fdf43 100644
+--- a/rust/pyxel-platform/wrapper.h
++++ b/rust/pyxel-platform/wrapper.h
+@@ -1 +1 @@
+-#include <SDL.h>
++#include <SDL2/SDL.h>

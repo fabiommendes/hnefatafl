@@ -1,0 +1,7 @@
+/target
+perf.data
+perf.data.old
+bench.perf
+flamegraph.svg
+/.serena
+/.vscode
